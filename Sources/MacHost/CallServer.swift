@@ -225,7 +225,7 @@ final class CallServer: @unchecked Sendable {
         if let key = verified.resuming {
             let paused = recovery.deadline != nil
             guard let old = call, desktopGate.running,
-                  recovery.resume(key, now: now, unlocked: DesktopSession.unlocked) else {
+                  recovery.resume(key, now: now, unlocked: CurrentDesktop.unlocked) else {
                 verified.close(sendBye: true)
                 return
             }
@@ -270,7 +270,7 @@ final class CallServer: @unchecked Sendable {
             self.checkDesktop(verified, initial: false)
         }
         timer.resume()
-        if verified.resuming != nil && !DesktopSession.unlocked {
+        if verified.resuming != nil && !CurrentDesktop.unlocked {
             endCall(reason: DesktopStatus.relocked, notifyPhone: true)
             return
         }
@@ -282,7 +282,7 @@ final class CallServer: @unchecked Sendable {
             endCall(reason: "Reconnect timed out", notifyPhone: false)
             return
         }
-        switch desktopGate.check(unlocked: DesktopSession.unlocked, now: ProcessInfo.processInfo.systemUptime) {
+        switch desktopGate.check(unlocked: CurrentDesktop.unlocked, now: ProcessInfo.processInfo.systemUptime) {
         case .wait:
             if initial { verified.sendStatus(DesktopStatus.locked) }
         case .start:
@@ -465,7 +465,7 @@ final class CallServer: @unchecked Sendable {
     }
 
     private func lostLink(_ reason: String) {
-        guard desktopGate.running, DesktopSession.unlocked, recovery.pause(now: now) else {
+        guard desktopGate.running, CurrentDesktop.unlocked, recovery.pause(now: now) else {
             endCall(reason: reason, notifyPhone: false)
             return
         }
