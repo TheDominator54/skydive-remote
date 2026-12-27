@@ -9,3 +9,14 @@ backups/
 training-videos/
 # Local planning notes and test logs
 notes/
+
+# Local service configuration and Apple signing material
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.key
+*.pem

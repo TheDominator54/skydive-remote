@@ -87,4 +87,6 @@ it.
 
 ## Reporting a problem
 
-Please contact the repository owner privately, rather than filing a public issue.
+[Report a vulnerability privately](https://github.com/TheDominator54/skydive-remote/security/advisories/new) to the maintainers of this fork. Include the affected commit, macOS and iOS versions, whether the call was direct or relayed, and a description of what happened.
+
+Keep security reports out of public issues. Omit pairing codes, QR images, tokens, hostnames and personal screen content.

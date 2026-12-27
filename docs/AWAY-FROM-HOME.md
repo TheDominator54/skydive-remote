@@ -61,8 +61,8 @@ counts towards your cellular plan and your host's bandwidth.
 | What you see | What to do |
 |---|---|
 | Mac settings: "Away calls: … retrying" | Check the address and token in **Set Up Relay…**, and that the relay's address shows `ok` in a browser. |
-| Phone: "The Mac didn't answer through the relay" | Check that the Mac is awake, online, and has **Away Calls** on. |
+| Phone: "The Mac didn't answer through the relay" | Check that the Mac is awake, online, and has **Settings > General > Use Relay** on. |
 | It worked until you revoked the pairing | Copy the new pairing code to the phone. |
 
-To stop using the relay, turn off **Away Calls**. To shut strangers out if the token leaks, change
+To stop using the relay, turn off **Settings > General > Use Relay**. To shut strangers out if the token leaks, change
 `RELAY_TOKEN` on your host, then update both apps.

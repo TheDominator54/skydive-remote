@@ -1,0 +1,36 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-checks:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Test the Node relay
+        run: make test-relay
+      - name: Test Swift, Phone Mic and the local relay connection
+        run: node Relay/test/with-local-relay.mjs
+      - name: Package the Mac app
+        run: |
+          make helper
+          plutil -lint ".build/Skydive Remote.app/Contents/Info.plist"
+          test -x ".build/Skydive Remote.app/Contents/MacOS/MacHost"
+          test -s ".build/Skydive Remote.app/Contents/Resources/AppIcon.icns"
+      - name: Build iPhone app and widget without signing
+        run: |
+          xcodebuild -project iOS/PhoneCall.xcodeproj -scheme PhoneCall \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO build -quiet

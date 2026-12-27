@@ -1,19 +1,22 @@
-# Skydive Remote: control ChatGPT Skydive on your Mac from your iPhone
+# Skydive Remote
 
-**Skydive Remote** is a free, open-source iPhone remote for **ChatGPT Skydive**, the AI agent that works on your Mac in OpenAI's
-ChatGPT app. Call your Mac from your iPhone, talk to Skydive, and watch it work live, like a FaceTime call to
-your own computer.
+Talk to ChatGPT Skydive on your Mac from an iPhone and watch the Mac’s screen live. The iPhone app is called **Call Mac**. **Skydive Remote** runs in the Mac menu bar.
 
-- **You speak** into the iPhone. Your voice arrives on the Mac as a microphone called **Phone Mic**,
-  which Skydive listens to.
-- **You watch** the Mac's screen live on the iPhone while Skydive works.
-- **You hang up** and Skydive closes. Tap the screen to hide or show the Hang Up button.
+**Early access · Build from source** · [Installation](#install) · [Test status](#status) · [Security](SECURITY.md)
 
-Calls are end-to-end encrypted with a key only your two devices share. At home, the iPhone connects
-straight to your Mac. Away from home, calls go through a small relay that you host and that can't read
-them.
+This is an independent community fork of [Skydive Remote](https://github.com/honzasanford-vangst/skydive-remote). It has no affiliation with OpenAI or Apple.
 
-> **Status: early.** Tested on one Mac and one iPhone. See [Status](#status).
+<p align="center">
+  <img src="docs/images/iphone-pairing.png" height="360" alt="Call Mac on iPhone showing the Add Mac button">
+  &nbsp;&nbsp;
+  <img src="docs/images/mac-setup.png" height="360" alt="Skydive Remote on macOS showing permission checks and Phone Mic diagnostics">
+</p>
+
+At home, calls go directly over your local network. For access away from home, you can [host your own relay](docs/AWAY-FROM-HOME.md). The apps encrypt audio and video end to end.
+
+> **Before pairing**
+>
+> A paired phone can see your screen, hear system audio and direct Skydive using your Mac’s permissions. Keep the QR code and manual code private. By default, a call closes any existing Skydive session and starts a fresh one. Change this in **Settings → General**.
 
 ## How it works
 
@@ -25,8 +28,7 @@ them.
  speaker ◀────── encrypted audio ───────────── Skydive Remote ◀── all of the Mac's sound
 ```
 
-Skydive has no API. This project only uses what any user can do: pick a microphone, watch the
-screen and press Skydive's documented keys.
+The Mac app routes your voice through a virtual microphone called Phone Mic. It can open Skydive and select **Session → Start Voice** using Accessibility.
 
 ## Requirements
 
@@ -43,15 +45,15 @@ screen and press Skydive's documented keys.
 ## Install
 
 ```bash
-git clone https://github.com/honzasanford-vangst/skydive-remote.git
+git clone https://github.com/TheDominator54/skydive-remote.git
 cd skydive-remote
 make install-mac      # Phone Mic audio device + the Mac helper (asks for your admin password)
 make install-iphone   # builds and installs the iPhone app on your connected iPhone
 ```
 
-The scripts print each step. They never change System Settings or grant permissions for you;
-macOS asks when something needs your permission. Details, options and manual steps are in
-[docs/INSTALL.md](docs/INSTALL.md).
+The Mac installer adds a system-wide audio driver and restarts Core Audio when the driver changes. This briefly interrupts sound. The iPhone installer uses your own Apple development team. See the [installation guide](docs/INSTALL.md) for signing and manual setup.
+
+Look for the waveform in the Mac menu bar. To launch automatically, choose **Settings → General → Start at Login**.
 
 ## First call
 
@@ -96,7 +98,7 @@ With both apps updated, a paired call waits up to two minutes
 for your desktop to unlock. The Mac holds off on screen capture, Phone Mic, and
 Skydive. If the Mac locks during an active call, the helper ends the call.
 
-Pair Sill with your Mac before you leave. Tap **Open Sill**, select your Mac,
+If you use Sill, pair it with your Mac before you leave. Tap **Open Sill**, select your Mac,
 unlock it in Sill, then switch back to Call Mac. If Sill shows a pairing-link
 warning, dismiss it and select the saved Mac. You can also open Sill manually.
 Call Mac never sends your address, pairing key, or password to Sill.
@@ -122,6 +124,8 @@ The helper opens `~/.codex/skydive/Skydive.app` directly and checks **Session �
 phone can't press anything on the Mac. The helper never records the Mac's microphone.
 
 ## Status
+
+This preview is for people comfortable building from source. The table records earlier testing on one Mac and one iPhone. The latest build still needs [physical-device verification](docs/RELEASE.md), including pairing revocation, reconnect and login startup.
 
 | Check | Result |
 |---|---|
@@ -156,7 +160,8 @@ On the iPhone, delete the **Call Mac** app.
 
 ```bash
 make test        # Swift unit tests (CallCore, HostPolicy) and the Phone Mic driver tests
-make test-relay  # relay tests (needs Node.js 22.18 or later)
+make test-relay  # install relay dependencies and run Node tests (Node.js 22.18+)
+node Relay/test/with-local-relay.mjs  # run make test with a temporary loopback relay
 make helper      # build the Mac helper into .build/Skydive Remote.app without installing
 make driver      # build the Phone Mic driver into .build/driver without installing
 ```
@@ -188,10 +193,9 @@ Yes, through a relay you host. See [docs/AWAY-FROM-HOME.md](docs/AWAY-FROM-HOME.
 **Does Skydive reply out loud on the phone?**
 Skydive's replies appear on screen, which you see in the live video.
 
-## Disclaimer
+## Reporting problems
 
-This is an independent project, not affiliated with or endorsed by OpenAI or Apple. "ChatGPT" and
-"Skydive" are OpenAI's; this project only uses Skydive the way a person at the Mac would.
+Use [private vulnerability reporting](https://github.com/TheDominator54/skydive-remote/security/advisories/new) for security concerns. Leave pairing codes, relay tokens and private screen content out of bug reports.
 
 ## License
 
