@@ -12,7 +12,7 @@ so it's built to be private by default. This page explains how;
   - The QR code includes the pairing secret, local host name and port. Keep it out of photos
     and screen shares. It disappears after 60 seconds but the key remains valid until revoked.
     Bonjour advertises the service on the local network without a pairing secret.
-  - You can copy it to the iPhone manually. **☎︎ > Copy Pairing Code** puts it on the clipboard and clears it
+  - You can copy it to the iPhone manually. **Settings > General > Copy Pairing Code** puts it on the clipboard and clears it
     after 60 seconds.
   - The iPhone keeps each saved Mac's pairing code and relay token in its device-only Keychain.
     Forgetting a Mac removes its local profile. Revoke pairing on the Mac to invalidate copies.
@@ -23,7 +23,7 @@ so it's built to be private by default. This page explains how;
   - Each side proves it holds the key before any media flows.
   - Everything after that is encrypted and authenticated (ChaChaPoly), with per-direction message
     counters, so replayed or altered messages are rejected.
-- **Revoking:** **☎︎ > Revoke Pairing** makes a new key at once, ends any call, and makes the old
+- **Revoking:** **Settings > General > Revoke Pairing** makes a new key at once, ends any call, and makes the old
   code useless.
 - **Who can connect:**
   - The helper listens on TCP port 47900 and accepts only local-network peers. Allowed:

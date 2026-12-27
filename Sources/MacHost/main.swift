@@ -1,6 +1,7 @@
 import SystemConfiguration
 import CoreImage
 import AppKit
+import SwiftUI
 import CallCore
 import HostPolicy
 import Network
@@ -9,7 +10,7 @@ import os
 /// Mac helper: a menu-bar item that shows whether a phone is connected and lets you hang up,
 /// copy the pairing code, revoke the pairing, and choose what happens during calls. Running it opens
 /// a listening port.
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ObservableObject {
     static let defaultPort: UInt16 = 47_900
     /// Unified log (Console.app, or `log show --predicate 'subsystem == "local.phone-desktop-assistant"'`).
     /// Messages are the helper's own status lines: never audio, keys or pairing codes.
@@ -18,45 +19,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var server: CallServer!
     private var pairing: PairingKey!
-    private let stateItem = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
-    /// Set if startup failed, so later menu actions can repeat it instead of hiding it.
-    private var startupError: String?
     private var relay: RelayLink?
-    private let relayStatusItem = NSMenuItem(title: RelayStatus.off.menuText, action: nil, keyEquivalent: "")
-    private let awayCallsItem = NSMenuItem(title: "Away Calls (through your relay)", action: #selector(toggleAwayCalls), keyEquivalent: "")
-    private let switchInputItem = NSMenuItem(title: "Switch Input During Calls", action: #selector(toggleSwitchInput), keyEquivalent: "")
-    private let startSkydiveItem = NSMenuItem(title: "Open and Close Skydive with Calls", action: #selector(toggleStartSkydive), keyEquivalent: "")
-    private var diagnosticItems: [NSMenuItem] = []
-    private let diagnosticsAnchor = NSMenuItem.separator()
+    private var settingsWindow: NSWindow?
+    private let hangUpItem = NSMenuItem(title: "Hang Up", action: #selector(hangUp), keyEquivalent: "")
+    private let pairItem = NSMenuItem(title: "Show Pairing QR Code…", action: #selector(showQR), keyEquivalent: "")
+    @Published private(set) var connection = "Starting…"
+    @Published private(set) var connected = false
+    @Published private(set) var available = false
+    @Published private(set) var relayStatus = RelayStatus.off
+    @Published private(set) var awayCalls = RelaySettings.awayCallsOn
+    @Published private(set) var copied = false
+
     /// The clipboard's state right after the pairing code was copied.
     private var copiedCodeChange: Int?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "☎︎"
+        updateButton()
         let menu = NSMenu()
-        menu.addItem(stateItem)
-        menu.addItem(withTitle: "Check Mac Setup…", action: #selector(setupAssistant), keyEquivalent: "")
-        menu.addItem(withTitle: "Show Pairing QR Code…", action: #selector(showQR), keyEquivalent: "")
+        let header = NSMenuItem()
+        let view = NSHostingView(rootView: StatusHeader(host: self))
+        view.frame = NSRect(x: 0, y: 0, width: 284, height: 64)
+        header.view = view
+        menu.addItem(header)
+        menu.addItem(.separator())
+        hangUpItem.image = NSImage(systemSymbolName: "phone.down.fill", accessibilityDescription: nil)
+        hangUpItem.isHidden = true
+        menu.addItem(hangUpItem)
+        pairItem.image = NSImage(systemSymbolName: "qrcode", accessibilityDescription: nil)
+        menu.addItem(pairItem)
+        sharing.image = NSImage(systemSymbolName: "display", accessibilityDescription: nil)
         refreshSharing()
         menu.addItem(sharing)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Hang Up", action: #selector(hangUp), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Copy Pairing Code", action: #selector(copyCode), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Revoke Pairing (new code)", action: #selector(revoke), keyEquivalent: ""))
-        switchInputItem.state = InputSwitcher.isEnabled ? .on : .off
-        menu.addItem(switchInputItem)
-        startSkydiveItem.state = SkydiveLauncher.isEnabled ? .on : .off
-        menu.addItem(startSkydiveItem)
-        menu.addItem(.separator())
-        relayStatusItem.isEnabled = false
-        menu.addItem(relayStatusItem)
-        menu.addItem(awayCallsItem)
-        menu.addItem(NSMenuItem(title: "Set Up Relay…", action: #selector(setUpRelay), keyEquivalent: ""))
-        menu.addItem(diagnosticsAnchor)
-        menu.addItem(NSMenuItem(title: "Play Test Tone into Phone Mic", action: #selector(playTestTone), keyEquivalent: ""))
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let settings = menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        menu.addItem(withTitle: "Quit Skydive Remote", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.delegate = self
         statusItem.menu = menu
 
@@ -69,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try server.start()
             let relay = RelayLink(queue: server.queue)
             relay.onJoined = { [weak server] link in server?.acceptRelayed(link) }
-            relay.onStatus = { [weak self] in self?.relayStatusItem.title = $0.menuText }
+            relay.onStatus = { [weak self] in self?.relayStatus = $0 }
             self.relay = relay
             applyRelaySettings()
         } catch {
@@ -83,8 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } else {
                 message = "Startup failed (\(SafeError.summary(error)))"
             }
-            startupError = message
-            stateItem.title = "Error: \(message)"
+            connection = message
+            updateButton()
             Self.logger.error("\(message, privacy: .public)")
         }
     }
@@ -97,17 +95,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func show(_ state: CallServer.State) {
         switch state {
         case .stopped:
-            statusItem.button?.title = "☎︎ off"
-            stateItem.title = "Can't take calls from home"
+            available = false
+            connected = false
+            connection = "Local calls unavailable"
         case .listening(let port):
-            statusItem.button?.title = "☎︎"
-            stateItem.title = "Waiting for your phone (port \(port))"
+            available = true
+            connected = false
+            connection = "Ready for calls · Port \(port)"
         case .connected(let peer):
             if showingQR { NSApp.abortModal() }
-            // The visible "phone connected" indicator: a call is never hidden.
-            statusItem.button?.title = "☎︎ PHONE CONNECTED"
-            stateItem.title = "Connected: \(peer)"
+            available = true
+            connected = true
+            connection = "Connected · \(peer)"
         }
+        updateButton()
+    }
+
+    private func updateButton() {
+        let symbol = connected ? "phone.fill" : (available ? "waveform" : "exclamationmark.triangle")
+        let button = statusItem.button
+        button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Skydive Remote")
+        button?.imagePosition = .imageLeading
+        button?.title = connected ? " Phone Connected" : ""
+        button?.toolTip = "Skydive Remote — \(connection)"
+        hangUpItem.isHidden = !connected
+        pairItem.isHidden = connected || pairing == nil
+    }
+
+    @objc private func showSettings() {
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(host: self)))
+            window.title = "Skydive Remote Settings"
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return true
     }
 
     private var showingQR = false
@@ -141,54 +171,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(sender.state != .on, forKey: ScreenCapture.appOnlyKey)
     }
 
-    @objc private func setupAssistant() {
-        NSApp.activate(ignoringOtherApps: true)
-        var testResult = ""
-        while true {
-            let alert = NSAlert()
-            alert.messageText = "Mac setup"
-            let screen = CGPreflightScreenCaptureAccess()
-            let access = AXIsProcessTrusted()
-            let mic = AudioDevices.find(named: PhoneMicOutput.deviceName) != nil
-            let app = Bundle(url: SkydiveKeys.appURL)?.bundleIdentifier == SkydiveKeys.skydiveBundleID
-            alert.informativeText = [
-                stateItem.title, relayStatusItem.title,
-                screen ? "✓ Screen recording allowed" : "Allow Screen & System Audio Recording, then reopen the helper.",
-                access ? "✓ Accessibility allowed" : "Allow Accessibility for automatic voice control.",
-                mic ? "✓ Phone Mic installed" : "Run make install-mac to install Phone Mic.",
-                app ? "✓ Skydive installed" : "Open Skydive in ChatGPT to install it.",
-                server?.diagnostics().prefix(3).joined(separator: "\n") ?? "", testResult
-            ].joined(separator: "\n\n")
-            alert.addButton(withTitle: "Done")
-            alert.addButton(withTitle: "Test Setup")
-            alert.addButton(withTitle: "Privacy Settings…")
-            alert.addButton(withTitle: "Pair iPhone…")
-            switch alert.runModal() {
-            case .alertSecondButtonReturn:
-                guard let server, mic else { testResult = "Install Phone Mic and start the helper to test audio."; continue }
-                let progress = NSAlert()
-                progress.messageText = "Testing Phone Mic…"
-                progress.addButton(withTitle: "Close")
-                let window = progress.window
-                server.playTestTone { result in
-                    DispatchQueue.main.async {
-                        guard NSApp.modalWindow === window else { return }
-                        testResult = result
-                        NSApp.stopModal()
-                    }
-                }
-                progress.runModal()
-            case .alertThirdButtonReturn:
-                let pane = screen ? "Accessibility" : "ScreenCapture"
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)")!)
-            case .alertFirstButtonReturn: return
-            case NSApplication.ModalResponse(rawValue: 1003): showQR(); return
-            default: return
-            }
-        }
+    func diagnostics() -> [String] { server?.diagnostics() ?? [] }
+
+    func testAudio(_ completion: @escaping @Sendable (String) -> Void) {
+        guard let server else { return completion("Restart Skydive Remote to test audio.") }
+        server.playTestTone(result: completion)
     }
 
-    @objc private func showQR() {
+    @objc func showQR() {
         let alert = NSAlert()
         NSApp.activate(ignoringOtherApps: true)
         guard server?.active == false else {
@@ -213,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         image.addRepresentation(NSCIImageRep(ciImage: scaled))
         view.image = image
         alert.accessoryView = view
-        alert.messageText = "Scan with Call Mac"
+        alert.messageText = "Scan with Call Mac on your iPhone"
         alert.informativeText = "Keep this code private. Anyone with it can pair. This window closes in 60 seconds."
         alert.window.sharingType = .none
         let timer = Timer(timeInterval: 60, repeats: false) { _ in NSApp.abortModal() }
@@ -226,42 +216,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func hangUp() { server?.hangUpFromUI() }
 
-    @objc private func toggleSwitchInput() {
-        let on = switchInputItem.state == .off
-        switchInputItem.state = on ? .on : .off
-        // Saved here too, so the choice sticks even if the server didn't start.
-        InputSwitcher.isEnabled = on
-        server?.setInputSwitching(on)
-    }
-
-    /// Applies from the next call.
-    @objc private func toggleStartSkydive() {
-        SkydiveLauncher.isEnabled.toggle()
-        startSkydiveItem.state = SkydiveLauncher.isEnabled ? .on : .off
+    func setInputSwitching(_ enabled: Bool) {
+        InputSwitcher.isEnabled = enabled
+        server?.setInputSwitching(enabled)
     }
 
     // MARK: - Away calls
 
     /// Starts or stops the waiting relay connection to match the settings.
     private func applyRelaySettings() {
-        awayCallsItem.state = RelaySettings.awayCallsOn ? .on : .off
+        awayCalls = RelaySettings.awayCallsOn
         guard let relay, let pairing else { return }
         guard RelaySettings.awayCallsOn else { return relay.stop(status: .off) }
         guard let config = RelaySettings.config() else { return relay.stop(status: .notSetUp) }
         relay.start(config: config, pairing: pairing)
     }
 
-    @objc private func toggleAwayCalls() {
-        RelaySettings.awayCallsOn.toggle()
-        if RelaySettings.awayCallsOn && RelaySettings.config() == nil {
+    func setAwayCalls(_ enabled: Bool) {
+        if enabled && RelaySettings.config() == nil {
             setUpRelay()
         } else {
+            RelaySettings.awayCallsOn = enabled
             applyRelaySettings()
         }
     }
 
+    private func notify(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.runModal()
+    }
+
     /// Asks for the relay address and access token. The token goes to the Keychain only.
-    @objc private func setUpRelay() {
+    func setUpRelay() {
         // Plain frames, because NSAlert sizes its accessory view from its frame.
         let width: CGFloat = 280
         let address = NSTextField(string: RelaySettings.address)
@@ -304,42 +291,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try RelaySettings.saveToken(config.token)
             RelaySettings.address = address.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             RelaySettings.awayCallsOn = true
-            stateItem.title = "Relay saved (\(config.displayAddress))"
         } catch let error as RelayConfigError {
             switch error {
-            case .badToken: stateItem.title = "Relay not saved: the token is 16 or more letters, digits, - _ . or ~"
-            case .insecureAddress: stateItem.title = "Relay not saved: the address must use wss:// (secure)"
-            case .badAddress: stateItem.title = "Relay not saved: check the address"
+            case .badToken: notify("Relay not saved: the token is 16 or more letters, digits, - _ . or ~")
+            case .insecureAddress: notify("Relay not saved: the address must use wss:// (secure)")
+            case .badAddress: notify("Relay not saved: check the address")
             }
         } catch {
-            stateItem.title = "Relay not saved (\(SafeError.summary(error)))"
+            notify("Relay not saved (\(SafeError.summary(error)))")
         }
         applyRelaySettings()
     }
 
-    @objc private func playTestTone() { server?.playTestTone() }
-
-    /// Refreshes the diagnostic lines each time the menu opens.
     func menuWillOpen(_ menu: NSMenu) {
         refreshSharing()
-        diagnosticItems.forEach { menu.removeItem($0) }
-        let lines = server?.diagnostics() ?? []
-        let start = menu.index(of: diagnosticsAnchor) + 1
-        diagnosticItems = lines.enumerated().map { offset, line in
-            let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.insertItem(item, at: start + offset)
-            return item
-        }
     }
 
     /// Copies the code for pasting on the iPhone (Universal Clipboard, which goes through Apple's
     /// sync) and clears it from the clipboard after 60 s if it's still there.
-    @objc private func copyCode() {
-        guard let code = pairing?.code else {
-            stateItem.title = "No pairing code: the helper didn't start (\(startupError ?? "unknown error"))."
-            return
-        }
+    func copyCode() {
+        guard let code = pairing?.code else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(code, forType: .string)
@@ -350,7 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
             if self.copiedCodeChange == change { self.clearCopiedCode() }
         }
-        stateItem.title = "Pairing code copied (cleared in 60 s)"
+        copied = true
     }
 
     /// Clears the pairing code from the clipboard, unless something else was copied since.
@@ -359,14 +330,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSPasteboard.general.clearContents()
         }
         copiedCodeChange = nil
+        copied = false
     }
 
     /// The new key takes effect in memory first, so revocation works even if saving it fails.
-    @objc private func revoke() {
-        guard let server else {
-            stateItem.title = "Nothing to revoke: the helper didn't start (\(startupError ?? "unknown error"))."
-            return
-        }
+    func revoke() {
+        guard let server else { return }
+        let alert = NSAlert()
+        alert.messageText = "Revoke pairing?"
+        alert.informativeText = "This ends any current call and creates a new code. You’ll need to pair your iPhone again."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Revoke Pairing").hasDestructiveAction = true
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        clearCopiedCode()
         let key = PairingKey.generate()
         server.replacePairing(key)
         pairing = key
@@ -380,8 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             message = "Revoked until the helper quits, but saving the new key failed (\(SafeError.summary(error))). The old code may work again after a restart: revoke again then."
             server.reportProblem(message)
         }
-        // After the state change that ending a call has just queued, which would replace it.
-        DispatchQueue.main.async { self.stateItem.title = message }
+        notify(message)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -407,6 +382,12 @@ app.setActivationPolicy(.accessory)
 // A menu bar app shows no menu bar, but text fields still find ⌘X/⌘C/⌘V/⌘A/⌘Z through the main
 // menu's key equivalents. Without this Edit menu, paste does nothing in the Set Up Relay dialog.
 let mainMenu = NSMenu()
+let appItem = NSMenuItem()
+let appMenu = NSMenu(title: "Skydive Remote")
+appMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+appMenu.addItem(withTitle: "Quit Skydive Remote", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+appItem.submenu = appMenu
+mainMenu.addItem(appItem)
 let editItem = NSMenuItem()
 let editMenu = NSMenu(title: "Edit")
 editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")

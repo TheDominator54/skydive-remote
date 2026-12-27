@@ -17,7 +17,7 @@ fed by your phone, and shows your phone the Mac's screen.
 | Part | Job |
 |---|---|
 | **Call Mac** (`iOS/PhoneCall`) | Sends your voice, shows the video. Tries the home address first, then the relay. |
-| **Phone Call Helper** (`Sources/MacHost`) | Menu bar app. Answers calls, captures the screen, plays your voice into Phone Mic. |
+| **Skydive Remote** (`Sources/MacHost`) | Menu bar app. Answers calls, captures the screen, plays your voice into Phone Mic. |
 | **Phone Mic** (`Driver/PhoneMic`) | A loopback audio device: whatever is played into it comes out as a microphone. |
 | **Relay** (`Relay`) | Optional. Joins the Mac and the phone when they're on different networks. |
 | `Sources/CallCore` | The protocol both apps share: framing, pairing, encryption, audio. |
@@ -36,7 +36,7 @@ fed by your phone, and shows your phone the Mac's screen.
 5. When the call ends, the helper asks Skydive to quit and restores the input once it has closed, so
    Skydive doesn't hear the room. Skydive is left alone if the call never used it.
 
-Steps 2 and 3 can each be turned off in the ☎︎ menu. If either fails, the call carries on and the
+Steps 2 and 3 can each be turned off in Settings > General. If either fails, the call carries on and the
 phone says why.
 
 ## Discovery and call recovery

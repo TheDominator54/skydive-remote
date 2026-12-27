@@ -32,7 +32,7 @@ public struct SkydiveStart: Sendable {
     public static let unavailable = "Skydive’s Session menu didn’t offer Start Voice."
     public static let unconfirmed = "Skydive didn’t confirm voice started. Check Session → Start Voice."
     public static let noPermission =
-        "Skydive wasn't started: allow Phone Call Helper under Accessibility in the Mac's Privacy & Security settings."
+        "Skydive wasn't started: allow Skydive Remote under Accessibility in the Mac's Privacy & Security settings."
     public static let stayedOpen = "Skydive didn't quit, so the call uses the one that was already open."
     public static let didNotOpen = "Skydive didn't open. Check ~/.codex/skydive/Skydive.app."
     public static let notInFront = "Skydive is open but not in front, so voice wasn't turned on."

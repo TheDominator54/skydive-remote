@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs everything on the Mac: the Phone Mic audio device and the Phone Call Helper app.
+# Installs everything on the Mac: the Phone Mic audio device and the Skydive Remote app.
 #
 #   scripts/install-mac.sh          (or: make install-mac)
 #
@@ -18,7 +18,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 . "$ROOT/scripts/common.sh"
 . "$ROOT/scripts/signing-identity.sh"
-APP_DEST="${APP_DEST:-$HOME/Applications/Phone Call Helper.app}"
+APP_DEST="${APP_DEST:-$HOME/Applications/Skydive Remote.app}"
 HAL=/Library/Audio/Plug-Ins/HAL
 DRIVER="$ROOT/.build/driver/PhoneMic.driver"
 check_app_dest "$APP_DEST"
@@ -49,7 +49,7 @@ else
     sudo killall coreaudiod
 fi
 
-step "2/3 Phone Call Helper"
+step "2/3 Skydive Remote"
 "$ROOT/scripts/package-machost.sh"
 if [ -n "$SIGN_IDENTITY" ] && [ -n "$TEAM_ID" ]; then
     echo "Signing with your Apple Development identity (team $TEAM_ID). macOS may ask to let codesign use its key."
@@ -64,15 +64,16 @@ refuse_during_call
 quit_helper
 mkdir -p "$(dirname "$APP_DEST")"
 rm -rf "$APP_DEST"
-ditto "$ROOT/.build/MacHost.app" "$APP_DEST"
+ditto "$ROOT/.build/Skydive Remote.app" "$APP_DEST"
+remove_legacy_helper
 open "$APP_DEST"
 
 cat <<MSG
 
-Done. "$(basename "$APP_DEST")" is running: look for ☎︎ in the menu bar.
+Done. "$(basename "$APP_DEST")" is running: look for the waveform icon in the menu bar.
 Next:
   - Install the iPhone app: make install-iphone
-  - On the Mac, choose ☎︎ > Copy Pairing Code and paste it into the iPhone app.
-  - During a call the helper switches the Mac's input to "Phone Mic", then back (☎︎ > Switch Input During Calls).
+  - Choose Show Pairing QR Code in the waveform menu and scan it with your iPhone.
+  - During a call the helper switches the Mac's input to "Phone Mic", then back (Settings > General > Switch Input During Calls).
   - The first call asks for Screen & System Audio Recording. See README.md for details.
 MSG

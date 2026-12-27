@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Mac's waiting connection to the relay is doing, as shown in the ☎︎ menu.
+/// What the Mac's waiting connection to the relay is doing, as shown in Settings > General.
 public enum RelayStatus: Equatable, Sendable {
     case off
     case notSetUp

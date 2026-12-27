@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wraps the MacHost executable in an app bundle, .build/MacHost.app, so macOS attributes its
+# Wraps the MacHost executable in an app bundle, .build/Skydive Remote.app, so macOS attributes its
 # permissions (Screen & System Audio Recording, Accessibility) to this helper alone rather than to
 # Terminal, which would otherwise be the process asking.
 #
@@ -10,7 +10,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 swift build -c release --product MacHost
-APP="$ROOT/.build/MacHost.app"
+APP="$ROOT/.build/Skydive Remote.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # The iPhone icon, in the Mac's rounded-square shape.
@@ -24,7 +24,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>CFBundleExecutable</key><string>MacHost</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>local.phone-desktop-assistant.MacHost</string>
-	<key>CFBundleName</key><string>Phone Call Helper</string>
+	<key>CFBundleDisplayName</key><string>Skydive Remote</string>
+	<key>CFBundleName</key><string>Skydive Remote</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>0.1</string>
 	<key>CFBundleVersion</key><string>1</string>

@@ -34,14 +34,13 @@ that no call is in progress and that the signing choice is clear, so it never st
    - **None:** the helper stays ad-hoc signed. It works, but macOS asks for its permissions again
      after every update.
 3. **Install:** quits any running copy (and stops if it won't quit), copies the app to
-   `~/Applications/Phone Call Helper.app`, and opens it. Use `APP_DEST=/path/to/App.app` to choose
-   another location. The scripts only replace or delete an existing app there if it's Phone Call
-   Helper itself.
+   `~/Applications/Skydive Remote.app`, and opens it. Use `APP_DEST=/path/to/App.app` to choose
+   another location. The scripts only replace or delete an existing app there if it's Skydive Remote itself.
 
 **On first launch,** macOS may ask to let the helper use its Keychain item; choose
-**Always Allow**. The ☎︎ icon appears in the menu bar.
+**Always Allow**. The waveform icon appears in the menu bar.
 
-**Start at login (optional):** System Settings > General > Login Items > **+** > Phone Call Helper.
+**Start at login (optional):** Open the waveform menu and choose **Settings > General > Start at Login**. If macOS asks for approval, click **Open Login Items…**.
 
 **Port:** the helper listens on TCP 47900. To use another, start it with `MACHOST_PORT=<port>` in its
 environment and enter that port in the iPhone app.
@@ -91,7 +90,7 @@ sudo chown -R root:wheel /Library/Audio/Plug-Ins/HAL/PhoneMic.driver
 sudo killall coreaudiod
 scripts/package-machost.sh
 MACHOST_SIGN_IDENTITY=<certificate SHA-1> MACHOST_TEAM_ID=<team ID> scripts/sign-machost.sh   # optional
-open .build/MacHost.app
+open ".build/Skydive Remote.app"
 ```
 
 ## Uninstalling

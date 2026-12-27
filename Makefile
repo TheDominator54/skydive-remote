@@ -7,7 +7,7 @@ help:
 	@echo "make install-mac     build and install the Phone Mic device and the Mac helper"
 	@echo "make install-iphone  build, sign and install the iPhone app on a connected iPhone"
 	@echo "make uninstall-mac   remove the Mac helper and the Phone Mic device"
-	@echo "make helper          build the Mac helper app into .build/MacHost.app (no install)"
+	@echo "make helper          build the Mac helper app into .build/Skydive Remote.app (no install)"
 	@echo "make driver          build the Phone Mic driver into .build/driver (no install)"
 	@echo "make clean           delete build output"
 

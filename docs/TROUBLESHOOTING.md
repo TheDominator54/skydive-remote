@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The ☎︎ menu on the Mac shows the helper's status during a call:
+Open **Settings > Mac Setup** and click **Refresh** for current call diagnostics. These include
 - playback state and Core Audio pull counts;
 - configuration changes and restarts;
 - the last few problems, numbered (#1, #2, …).
@@ -37,25 +37,25 @@ To confirm the cause, this read-only check shows macOS's decisions:
 ## Skydive doesn't hear me
 
 1. **Check the input:** during a call, System Settings > Sound > Input should show **Phone Mic**, and
-   its meter should move when you speak. If not, select it, and check that **☎︎ > Switch Input During
+   its meter should move when you speak. If not, select it, and check that **Settings > General > Switch Input During
    Calls** is ticked.
-2. **Check the ☎︎ menu:**
+2. **Check Settings > Mac Setup and click Refresh**
    - "Core Audio pulls … (N with phone sound)" should rise while you talk.
    - "Phone Mic playback: STOPPED (engine not running)" means macOS stopped playback. The helper restarts it
      automatically and reports "restarted and audio resumed". If it says a restart didn't resume
      audio, hang up and call again.
-3. **Run the test tone:** with no call, choose **☎︎ > Play Test Tone into Phone Mic** while Phone
+3. **Run the test tone:** with no call, choose **Settings > Mac Setup > Test Phone Mic** while Phone
    Mic is selected. The input meter should move.
 4. **Is Phone Mic installed?** If Phone Mic isn't listed at all, run `make install-mac` again.
 
 ## Skydive doesn't open, or isn't listening
 
-- **"Skydive wasn't started: allow Phone Call Helper…":** turn on the helper in System Settings > Privacy &
+- **"Skydive wasn't started: allow Skydive Remote…":** turn on the helper in System Settings > Privacy &
   Security > Accessibility. If it's already on, remove it with **−** and add it again.
 - **"Skydive didn't open":** the helper uses Skydive's default shortcut, ⌃Space. Check it in ChatGPT's
   keyboard shortcut settings.
 - **Skydive is open but doesn't respond:** hang up and call again, which opens it fresh.
-- **You'd rather manage Skydive yourself:** turn off **☎︎ > Open and Close Skydive with Calls**.
+- **You'd rather manage Skydive yourself:** turn off **Settings > General > Open and Close Skydive with Calls**.
 
 ## Repeated Keychain prompts
 
@@ -78,17 +78,17 @@ To confirm the cause, this read-only check shows macOS's decisions:
 
 ## Microphone prompt for the helper
 
-The helper never records. It switches off the input side of its audio output, and the ☎︎ menu
+The helper never records. It switches off the input side of its audio output, and Settings > Mac Setup
 shows "Output only: input side off" during a call. If macOS still asks for Microphone access for
-the helper, choose **Don't Allow** (the helper doesn't need it), and please report it, with what the menu shows.
+the helper, choose **Don't Allow** (the helper doesn't need it), and please report it, with what Mac Setup shows.
 
-## "Error: Keychain error …" in the ☎︎ menu
+## "Keychain error …" in the Skydive Remote menu
 
 The helper couldn't read its pairing key, usually because a Keychain prompt was denied or
-dismissed. Quit the helper (☎︎ > Quit), open it again, and choose **Always Allow** when macOS asks.
+dismissed. Quit the helper (Skydive Remote > Quit Skydive Remote), open it again, and choose **Always Allow** when macOS asks.
 Your pairing isn't lost.
 
-## "Listener failed …" in the ☎︎ menu
+## "Local calls unavailable" in the Skydive Remote menu
 
 The helper couldn't keep listening for the phone, for example because another program uses port
 47900. Quit and reopen the helper; if it happens again, see `MACHOST_PORT` in

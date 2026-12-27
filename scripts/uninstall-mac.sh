@@ -1,5 +1,5 @@
 #!/bin/sh
-# Removes the Phone Call Helper app and the Phone Mic audio device.
+# Removes the Skydive Remote app and the Phone Mic audio device.
 #
 #   scripts/uninstall-mac.sh          remove the app and the driver (keeps your pairing)
 #   scripts/uninstall-mac.sh --all    also delete the pairing key, relay token and settings, and reset
@@ -7,7 +7,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/common.sh"
-APP_DEST="${APP_DEST:-$HOME/Applications/Phone Call Helper.app}"
+APP_DEST="${APP_DEST:-$HOME/Applications/Skydive Remote.app}"
 HAL=/Library/Audio/Plug-Ins/HAL
 
 ALL=no
@@ -37,11 +37,12 @@ if [ "$ALL" = yes ]; then
     if security delete-generic-password -s phone-desktop-assistant -a relay-token >/dev/null 2>&1; then
         echo "Deleted the relay access token."
     fi
-    for setting in relayAddress awayCalls inputBeforeCall switchInputDuringCalls startSkydiveWithCalls callActive; do
+    for setting in relayAddress awayCalls inputBeforeCall switchInputDuringCalls startSkydiveWithCalls callActive displayID skydiveOnly; do
         defaults delete "$BUNDLE_ID_MAC" "$setting" >/dev/null 2>&1 || true
     done
 fi
 
+remove_legacy_helper
 if [ -e "$APP_DEST" ]; then rm -rf "$APP_DEST" && echo "Removed $APP_DEST."; fi
 if [ -d "$HAL/PhoneMic.driver" ]; then
     echo "Removing Phone Mic from $HAL. This needs your admin password."

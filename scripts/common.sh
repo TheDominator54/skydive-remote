@@ -13,7 +13,7 @@ check_app_dest() {
     case "$1" in *.app) ;; *) die "APP_DEST must end in .app (got: $1)." ;; esac
     if [ -e "$1" ]; then
         _id=$(/usr/bin/defaults read "$1/Contents/Info" CFBundleIdentifier 2>/dev/null || true)
-        [ "$_id" = "$BUNDLE_ID_MAC" ] || die "$1 exists but isn't Phone Call Helper (bundle ID: ${_id:-none}). Not touching it."
+        [ "$_id" = "$BUNDLE_ID_MAC" ] || die "$1 exists but isn't Skydive Remote (bundle ID: ${_id:-none}). Not touching it."
     fi
 }
 
@@ -36,9 +36,20 @@ quit_helper() {
     pkill -TERM -x -U "$(id -u)" MacHost 2>/dev/null || true
     _i=0
     while helper_running; do
-        [ $_i -lt 20 ] || die "the running helper didn't quit. Quit it from ☎︎ > Quit, then run this again."
+        [ $_i -lt 20 ] || die "the running helper didn't quit. Quit it from Skydive Remote > Quit Skydive Remote, then run this again."
         sleep 0.5
         _i=$((_i + 1))
     done
     echo "Quit the running helper."
+}
+
+# Clean up the old default install only when it belongs to this app.
+remove_legacy_helper() {
+    [ "$APP_DEST" = "$HOME/Applications/Skydive Remote.app" ] || return 0
+    legacy="$HOME/Applications/Phone Call Helper.app"
+    [ -d "$legacy" ] && [ ! -L "$legacy" ] || return 0
+    legacy_id=$(/usr/bin/defaults read "$legacy/Contents/Info" CFBundleIdentifier 2>/dev/null || true)
+    if [ "$legacy_id" = "$BUNDLE_ID_MAC" ]; then
+        rm -rf "$legacy"
+    fi
 }

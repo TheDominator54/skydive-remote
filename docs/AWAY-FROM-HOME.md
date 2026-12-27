@@ -39,8 +39,8 @@ Run a single instance. The Mac and the phone must reach the same one to find eac
 
 ## 2. Set up the Mac
 
-1. Choose **☎︎ > Set Up Relay…** and enter the relay's address and token.
-2. Check that **☎︎ > Away Calls (through your relay)** is ticked. The menu should say **Away calls:
+1. Choose **Settings > General > Set Up Relay…** and enter the relay's address and token.
+2. Check that **Settings > General > Use Relay** is ticked. General should say **Away calls:
    ready (waiting on the relay)**.
 
 The Mac has to stay awake and unlocked while you're out.
@@ -60,7 +60,7 @@ counts towards your cellular plan and your host's bandwidth.
 
 | What you see | What to do |
 |---|---|
-| Mac menu: "Away calls: … retrying" | Check the address and token in **Set Up Relay…**, and that the relay's address shows `ok` in a browser. |
+| Mac settings: "Away calls: … retrying" | Check the address and token in **Set Up Relay…**, and that the relay's address shows `ok` in a browser. |
 | Phone: "The Mac didn't answer through the relay" | Check that the Mac is awake, online, and has **Away Calls** on. |
 | It worked until you revoked the pairing | Copy the new pairing code to the phone. |
 

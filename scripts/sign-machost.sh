@@ -1,5 +1,5 @@
 #!/bin/sh
-# Signs the packaged helper, .build/MacHost.app, with your Apple Development certificate so its
+# Signs the packaged helper, .build/Skydive Remote.app, with your Apple Development certificate so its
 # identity stays the same across rebuilds. macOS then keeps its Screen Recording and Accessibility
 # grants and its Keychain access. It uses your signing certificate; scripts/install-mac.sh runs it
 # when it finds exactly one Apple Development identity.
@@ -23,7 +23,7 @@ case "$MACHOST_TEAM_ID" in
   *[!A-Z0-9]*|"") echo "MACHOST_TEAM_ID must be letters and digits only" >&2; exit 2 ;;
 esac
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-APP="$ROOT/.build/MacHost.app"
+APP="$ROOT/.build/Skydive Remote.app"
 BUNDLE_ID="local.phone-desktop-assistant.MacHost"
 [ -d "$APP" ] || { echo "No $APP: run scripts/package-machost.sh first" >&2; exit 2; }
 

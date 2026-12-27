@@ -20,9 +20,9 @@ them.
 ```
  iPhone app (PhoneCall)                         Mac
  ──────────────────────                         ───────────────────────────────────────────────
- microphone ──── encrypted audio ───────────▶  Phone Call Helper ──▶ "Phone Mic" ──▶ Skydive
- screen view ◀── encrypted H.264 video ─────── Phone Call Helper ◀── screen capture
- speaker ◀────── encrypted audio ───────────── Phone Call Helper ◀── all of the Mac's sound
+ microphone ──── encrypted audio ───────────▶  Skydive Remote ──▶ "Phone Mic" ──▶ Skydive
+ screen view ◀── encrypted H.264 video ─────── Skydive Remote ◀── screen capture
+ speaker ◀────── encrypted audio ───────────── Skydive Remote ◀── all of the Mac's sound
 ```
 
 Skydive has no API. This project only uses what any user can do: pick a microphone, watch the
@@ -55,12 +55,12 @@ macOS asks when something needs your permission. Details, options and manual ste
 
 ## First call
 
-1. Choose **☎︎ > Check Mac Setup…** on the Mac. **Test Setup** sends a short tone into Phone Mic.
-   The helper checks screen recording, Accessibility, Skydive, the relay and call status.
+1. Choose **Skydive Remote > Settings > Mac Setup** on the Mac. **Test Phone Mic** sends a short tone into Phone Mic.
+   Check screen recording, Accessibility and Skydive here. Relay status is in General.
 2. Choose **Show Pairing QR Code…**. On the iPhone, open **Call Mac > Add Mac > Scan pairing QR code**,
    scan the Mac's code and tap **Save**. Keep this code private. Closing the window hides the code,
    and **Revoke Pairing** invalidates it.
-   - Without a camera, choose a nearby Mac and paste its code from **☎︎ > Copy Pairing Code**.
+   - Without a camera, choose a nearby Mac and paste its code from **Settings > General > Copy Pairing Code**.
      You can also enter a local address and port (default 47900). Prefer the Mac's `.local` name so
      address changes don't interrupt pairing. Bonjour availability only indicates local discovery.
    - Tap the computer name to switch Macs or add another. The gear opens settings for the selected
@@ -69,7 +69,7 @@ macOS asks when something needs your permission. Details, options and manual ste
    **Screen & System Audio Recording** on the Mac, choose **Quit & Reopen**, then call again.
    - The helper switches the Mac's input to **Phone Mic** for the call and restores it afterwards.
    - Skydive opens fresh with voice on. **If it’s already open, it’s quit first**, which can end the
-     current conversation. Turn off **☎︎ > Open and Close Skydive with Calls** to use the existing session.
+     current conversation. Turn off **Settings > General > Open and Close Skydive with Calls** to use the existing session.
 4. Tap the video for controls. Pinch to zoom, drag to pan and double-tap to fit. The microphone
    button stops sending your voice and the meter shows input level. Controls hide after five seconds
    unless VoiceOver is on. Use **Picture in Picture** on supported devices to watch from another app.
@@ -80,12 +80,12 @@ macOS asks when something needs your permission. Details, options and manual ste
    after the helper detects a drop. Media stops during the wait. **End Session** stops retries immediately.
    An unreachable Mac cleans up when its own timer expires. Locking the Mac ends an active session.
 
-Choose **☎︎ > Share on Next Call** to select a display or limit capture to Skydive on that display.
+Choose **Skydive Remote > Share on Next Call** to select a display or limit capture to Skydive on that display.
 Skydive-only mode shows no desktop if Skydive is unavailable. Changes take effect on the next new call.
 Video quality adapts to expensive network paths and congestion. A weak connection indicator appears when
 backlogged video forces a bitrate reduction.
 
-To choose the input yourself, turn off **☎︎ > Switch Input During Calls** and select Phone Mic in
+To choose the input yourself, turn off **Settings > General > Switch Input During Calls** and select Phone Mic in
 System Settings > Sound > Input before a call. If the Mac's input changes during a call, for example
 because you connect AirPods, the helper leaves it alone: Skydive stops hearing the phone until you
 select Phone Mic again.
@@ -157,7 +157,7 @@ On the iPhone, delete the **Call Mac** app.
 ```bash
 make test        # Swift unit tests (CallCore, HostPolicy) and the Phone Mic driver tests
 make test-relay  # relay tests (needs Node.js 22.18 or later)
-make helper      # build the Mac helper into .build/MacHost.app without installing
+make helper      # build the Mac helper into .build/Skydive Remote.app without installing
 make driver      # build the Phone Mic driver into .build/driver without installing
 ```
 

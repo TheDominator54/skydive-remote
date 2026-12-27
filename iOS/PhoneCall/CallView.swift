@@ -4,6 +4,7 @@ import SwiftUI
 
 struct CallView: View {
     @Bindable var model: CallModel
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var sillUnavailable = false
@@ -115,21 +116,38 @@ struct CallView: View {
                 nearby.presence == .unreachable ? "No response from saved address" : "Looking for Mac…"
             color = .secondary
         }
-        return Label(label, systemImage: "circle.fill").font(.subheadline).foregroundStyle(color)
+        return HStack(spacing: 8) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).font(.subheadline).foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var macIcon: some View {
+        let size: CGFloat = verticalSizeClass == .compact ? 88 : 148
+        return Image(systemName: "desktopcomputer")
+            .font(.system(size: size * 0.43, weight: .light))
+            .foregroundStyle(.mint)
+            .frame(width: size, height: size)
+            .background(.mint.opacity(0.08), in: Circle())
+            .overlay(Circle().stroke(.mint.opacity(0.22), lineWidth: 1))
+            .background {
+                RadialGradient(colors: [.mint.opacity(0.14), .clear], center: .center,
+                               startRadius: 0, endRadius: size * 1.5)
+                    .frame(width: size * 3, height: size * 3)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
     }
 
     private var home: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    Image(systemName: "desktopcomputer")
-                        .font(.system(size: 80, weight: .light))
-                        .foregroundStyle(.mint)
-                        .frame(width: 180, height: 180)
-                        .background(.mint.opacity(0.09), in: Circle())
+                    macIcon
                     if model.saved.isEmpty {
                         Text("Pair your Mac").font(.largeTitle.bold())
-                        Text("Open the ☎︎ menu on your Mac and choose Show Pairing QR Code.")
+                        Text("Open the Skydive Remote menu on your Mac and choose Show Pairing QR Code.")
                             .foregroundStyle(.secondary)
                         primary("Add Mac", icon: "qrcode.viewfinder") { edit(new: true) }
                         if model.status.contains("Keychain") { Text(model.status) }
@@ -141,11 +159,15 @@ struct CallView: View {
                                 }
                                 Button("Add Mac…", systemImage: "plus") { edit(new: true) }
                             } label: {
-                                HStack {
-                                    Text(model.name).font(.largeTitle.bold())
-                                    Image(systemName: "chevron.down.circle.fill").foregroundStyle(.secondary)
+                                HStack(spacing: 10) {
+                                    Text(model.name).font(.largeTitle.bold()).minimumScaleFactor(0.75)
+                                    Image(systemName: "chevron.down")
+                                        .font(.subheadline.bold()).foregroundStyle(.secondary)
                                 }
-                            }.tint(.primary).disabled(model.isCalling)
+                            }
+                            .tint(.primary)
+                            .accessibilityHint("Choose another Mac or add a Mac")
+                            .disabled(model.isCalling)
                             availability
                         }
                         if model.isCalling {
@@ -154,7 +176,7 @@ struct CallView: View {
                         } else {
                             primary("Call Mac", icon: "phone.fill") { model.call() }.disabled(!model.canCall)
                         }
-                        if model.status != "Not connected" {
+                        if model.status != CallModel.idleStatus {
                             Text(model.status).foregroundStyle(.secondary)
                         }
                     }
@@ -162,7 +184,6 @@ struct CallView: View {
                 .multilineTextAlignment(.center).frame(maxWidth: 390).padding(28).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.center, for: .alignment)
-            .background(LinearGradient(colors: [.mint.opacity(0.09), .clear], startPoint: .top, endPoint: .center))
             .toolbar {
                 if !model.saved.isEmpty {
                     Button("Settings", systemImage: "gearshape") { edit(new: false) }.disabled(model.isCalling)

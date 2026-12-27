@@ -13,7 +13,8 @@ final class CallModel {
     /// Used when the home address doesn't answer (away from home). Optional.
     var relayAddress = UserDefaults.standard.string(forKey: "relayAddress") ?? ""
     var relayToken = PhoneKeychain.loadRelayToken() ?? ""
-    var status = "Not connected"
+    static let idleStatus = "Not connected"
+    var status = CallModel.idleStatus
     /// Recent messages during a call, so a later one (e.g. about Skydive) can't hide an audio problem.
     var messages = RecentMessages(capacity: 3)
     var isInCall = false
@@ -61,7 +62,7 @@ final class CallModel {
         pairingCode = credentials?.code ?? ""
         relayToken = credentials?.token ?? ""
         UserDefaults.standard.set(selected?.uuidString, forKey: "selectedMac")
-        status = "Not connected"
+        status = Self.idleStatus
     }
 
     @discardableResult
@@ -82,7 +83,7 @@ final class CallModel {
         PhoneKeychain.deleteCode()
         PhoneKeychain.saveRelayToken("")
         for key in ["host", "port", "relayAddress"] { UserDefaults.standard.removeObject(forKey: key) }
-        status = "Not connected"
+        status = Self.idleStatus
         return true
     }
 
@@ -274,7 +275,7 @@ final class CallModel {
     func hangUp() {
         connection?.close(sendBye: true)
         ended(reconnectUntil != nil ? "Stopped reconnecting. An unreachable Mac will end the session after its timeout."
-            : isInCall ? "You hung up" : "Call cancelled")
+            : isInCall ? Self.idleStatus : "Call cancelled")
     }
 
     private func connected() {
